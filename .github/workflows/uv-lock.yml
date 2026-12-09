@@ -3,10 +3,8 @@ name: Refresh uv lockfile
 on:
   push:
     branches: [dev, main, master]
-    paths:
-      - pyproject.toml
-      - uv.lock
-      - .github/workflows/uv-lock.yml
+  schedule:
+    - cron: "23 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -30,8 +30,16 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Upgrade compatible dependencies and resolve lockfile
-        run: uv lock --upgrade
+      - name: Refresh dependency resolution
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            uv lock --upgrade
+          else
+            uv lock
+          fi
+
+      - name: Verify lockfile
+        run: uv lock --check
 
       - name: Commit lockfile
         run: |
@@ -42,5 +50,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add uv.lock
-          git commit -m "chore: refresh uv.lock [skip ci]"
-          git push origin HEAD:${{ github.ref_name }}
+          git commit -m "chore: refresh uv.lock"
+          git fetch origin "${{ github.ref_name }}"
+          git rebase "origin/${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
