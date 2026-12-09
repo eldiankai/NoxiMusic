@@ -2,9 +2,10 @@ name: Refresh uv lockfile
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, main, master]
     paths:
       - pyproject.toml
+      - uv.lock
       - .github/workflows/uv-lock.yml
   workflow_dispatch:
 
@@ -12,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: uv-lock-dev
+  group: uv-lock-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -29,8 +30,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Resolve dependencies
-        run: uv lock
+      - name: Upgrade compatible dependencies and resolve lockfile
+        run: uv lock --upgrade
 
       - name: Commit lockfile
         run: |
