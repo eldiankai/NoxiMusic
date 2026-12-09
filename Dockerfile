@@ -19,6 +19,7 @@ COPY noxy ./noxy
 
 RUN --mount=type=cache,id=s/4b6d95d6-86c8-4e71-b014-632b4459ddf6-/root/.cache/uv,target=/root/.cache/uv \
     uv venv /opt/venv \
+    && uv lock \
     && uv sync --locked --no-dev --active
 
 FROM python:3.13-slim-trixie AS runtime
