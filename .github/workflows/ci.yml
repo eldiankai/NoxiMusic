@@ -31,7 +31,10 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install project and dev dependencies from lockfile
+      - name: Resolve and verify dependency lock
+        run: uv lock && uv lock --check
+
+      - name: Install project and dev dependencies
         run: uv sync --locked --extra dev
 
       - name: Ruff
